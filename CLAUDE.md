@@ -63,7 +63,7 @@ green run here can hide them:
 
 Running anything on a real screen needs membership of the `video` and `input` groups, a real
 console (Ctrl+Alt+F*n*, not ssh), and no display server holding the card. Changes are proved on
-a real screen through a tool, today `../dexter-kms`. The README's "Where it's got to" section
+a real screen through a tool, today `dexter-kms` (`../dexter/crates/panel`). The README's "Where it's got to" section
 records what has been confirmed that way.
 
 ## Design rules
