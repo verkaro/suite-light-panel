@@ -11,7 +11,8 @@
 use lp_keys::common::{Declared, KEYS};
 use lp_paint::{
     Align, Cell, Column, Dial, Disc, Field, FieldState, Fonts, Hits, Image, KeyLook, List, ListLook, Marker,
-    Pen, Rect, Scale, Skin, Surface, View, Wave, Whole, Window, knob_pos, set_skin, skin, write_png,
+    Pen, Prose, ProseBlock, ProseLook, ProseSpan, Rect, Scale, Skin, Surface, View, Wave, Whole, Window,
+    knob_pos, set_skin, skin, write_png,
 };
 use lp_panel::bar::{Bar, Opt};
 use lp_panel::keys::keys_over;
@@ -21,7 +22,7 @@ use lp_panel::snapshot::keys_of;
 fn main() -> Result<(), String> {
     let mut args = std::env::args().skip(1);
     let path = args.next().ok_or("parts PNG [WxH] [skin]")?;
-    let size = args.next().unwrap_or("1400x1760".into());
+    let size = args.next().unwrap_or("1400x2190".into());
     let (w, h) = size.split_once('x').ok_or("the size is WxH")?;
     let (w, h): (usize, usize) = (w.parse().map_err(|_| "W")?, h.parse().map_err(|_| "H")?);
     if let Some(name) = args.next() {
@@ -87,14 +88,49 @@ fn windows(pen: &mut Pen) {
     }
 }
 
-/// Every part, in the thread's skin, on a 1400 × 1760 canvas fitted to `sf`; the keys over them
+fn prose(pen: &mut Pen, hits: &mut Hits) {
+    let say = |s: &str| ProseSpan::plain(s);
+    let blocks = [
+        ProseBlock::heading(vec![say("Too hot")]),
+        ProseBlock::para(vec![
+            say("Turn down the "),
+            say("first").strong(),
+            say(" gain in the chain, the one nearest the microphone: usually the preamp. "),
+            say("Turning down anything later only makes a clipped signal quieter."),
+        ]),
+        ProseBlock::item("1.", vec![say("Ask the actor for the loudest line of the scene.")]),
+        ProseBlock::item("2.", vec![say("Clear the clip lamps with "), ProseSpan::key("c"), say(".")])
+            .tight(),
+        ProseBlock::terms(vec![
+            (vec![ProseSpan::key("Ctrl Alt F3")], vec![say("a console of your own")]),
+            (vec![say("headroom")], vec![say("what's left above the loudest line before the ceiling")]),
+        ]),
+        ProseBlock::code(
+            "git -C library pull\ngrr check library   # says every fault, with its line and column",
+        ),
+        ProseBlock::item("a", vec![say("-12 dBFS")]).colored(skin().green).id("answer:0"),
+        ProseBlock::item("b", vec![say("0 dBFS")]).colored(skin().red).tight().id("answer:1"),
+        ProseBlock::para(vec![say("A sample that wants to be louder is cut flat.")])
+            .indent(24)
+            .tight()
+            .colored(skin().dim),
+    ];
+    let look = ProseLook { size: 16.0, line_h: 20 };
+    for (r, end) in [(Rect::new(20, 1770, 600, 400), false), (Rect::new(660, 1770, 360, 300), true)] {
+        pen.fill(r.inset(-8), skin().panel);
+        let set = Prose::set(pen.fonts, pen.v.scale, &blocks, r.w, &look);
+        set.draw(pen, r, if end { usize::MAX } else { 0 }, Some(&mut *hits));
+    }
+}
+
+/// Every part, in the thread's skin, on a 1400 × 2190 canvas fitted to `sf`; the keys over them
 /// with `keys`.
 pub fn draw(sf: &mut Surface, fonts: &Fonts, keys: bool) -> Result<(), String> {
     sf.clear(skin().page);
-    let v = View::fit(1400, 1760, sf.w, sf.h);
+    let v = View::fit(1400, 2190, sf.w, sf.h);
     let mut pen = Pen { sf, fonts, v };
     let mut hits = Hits::new();
-    pen.fill(Rect::new(0, 0, 1400, 1760), skin().bg);
+    pen.fill(Rect::new(0, 0, 1400, 2190), skin().bg);
 
     // A list, the hand on it.
     pen.fill(Rect::new(10, 10, 560, 400), skin().panel);
@@ -287,6 +323,9 @@ pub fn draw(sf: &mut Surface, fonts: &Fonts, keys: bool) -> Result<(), String> {
     picker.key("j", &lists);
     pen.fill(Rect::new(10, 866, 1380, 470), skin().panel);
     picker.draw(&mut pen, &mut hits, Rect::new(236, 876, 928, 456), &lists);
+
+    // Prose: from its top in a wide measure, and scrolled to its end in a narrow one.
+    prose(&mut pen, &mut hits);
 
     if keys {
         let list: Vec<Declared> = KEYS

@@ -18,7 +18,8 @@ needing only `libc` and each other (plus `miniz_oxide` for PNG), and a sixth for
   example Dexter's 960 × 540) to the screen and maps clicks back; the `Pen` that draws through
   one; the dark skin (`dark`, page-kit's colours); the pointer's arrow; PNG output for
   snapshots; the family's meters (`ladder`, `disc_led`); and the parts a panel is made of: a
-  key, a form's field, a list, a waveform, and `Hits`, where a click can land.
+  key, a form's field, a list, a waveform, prose wrapped and scrolled (`Prose`), and `Hits`,
+  where a click can land.
 - `lp-panel`: the loop a panel runs on the other three (`run` and the `Panel` trait), the
   pipe that wakes it, and `snapshot`, the same panel run with no screen for its tests. Also
   what takes keys: the command bar (`bar`), a line being typed (`line`), and `?` (`keys`).

@@ -47,7 +47,8 @@ lp-kms = { git = "https://github.com/verkaro/suite-light-panel", rev = "COMMIT" 
   And the parts a panel is made of, in the dark skin: a key (`Pen::key`), a form's field
   (`Pen::field`), a list (`List`), a waveform, straight or in dB (`Pen::wave`), with a window
   that follows a mark over a strip of the whole sound (`Window`, `Pen::wave_with_whole`), a dial with a
-  ring lit by its signal in the disc's colours (`Pen::dial`, with `knob_pos` for its law), and
+  ring lit by its signal in the disc's colours (`Pen::dial`, with `knob_pos` for its law), prose
+  wrapped to a width and scrolled by line (`Prose`, 2026-12-02), and
   `Hits`, where a click can land. `grid`: a terminal's rows (`lp-term`), drawn in Terminus at
   the screen's own pixels, in the sixteen colours named once from the dark skin.
 

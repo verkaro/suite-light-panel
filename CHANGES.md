@@ -4,6 +4,20 @@ What changed in an interface or a behaviour, newest first: a line for each, nami
 what a tool has to do about it. Read it before moving a pin. Begun 2026-11-07; for before that,
 the git log.
 
+## 2026-12-02
+
+- `lp-paint`, new: **prose**, the first screen of it being grr's (asked in `../grr/SuiteLightPanel.md`;
+  made in grr's session). `Prose::set(fonts, scale, blocks, w, look)` wraps `ProseBlock`s (a
+  paragraph, a heading, an item under a hanging indent, terms with their meanings beside, code with
+  its spaces) of `ProseSpan`s (plain, code on a `well`, a key drawn as a key; any strong) in the
+  console's fonts for a width and a screen's scale. What's set can be measured (`height`,
+  `shown`), scrolled by line and screenful (`clamp`, `last_top`, `page_down`, `page_up`,
+  `more_below`, `reveal`), the offset the caller's, and drawn (`draw`, whole lines, with a long
+  list's position mark; a block with an `id` can be clicked). A line is never shrunk or cut as
+  `Pen::text` would. `List`'s position mark is now the same code, and draws the same pixels. The
+  parts example draws prose and is now 1400 × 2190. None of it has been on a real screen.
+  **A tool:** nothing.
+
 ## 2026-12-01
 
 - `lp-panel`: **`Bar::choose_or(options, id)`** (Warren, 2026-12-01, folio's `:A1`). As `choose`,

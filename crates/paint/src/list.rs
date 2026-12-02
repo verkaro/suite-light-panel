@@ -46,7 +46,7 @@ pub struct ListLook<'a> {
 /// The gap between columns, and at each side, in logical pixels.
 const GAP: i32 = 8;
 /// The scroll mark's width.
-const MARK: i32 = 3;
+pub(crate) const MARK: i32 = 3;
 
 /// Where a list is scrolled to.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -144,12 +144,21 @@ impl List {
         if total > rows && rows > 0 {
             // Where this is in the whole list.
             let track = rows as i32 * look.row_h;
-            let start = y - track;
-            let h = ((track as f32 * rows as f32 / total as f32) as i32).max(look.row_h / 2);
-            let at = start + ((track - h) as f32 * top as f32 / (total - rows) as f32).round() as i32;
-            pen.fill(Rect::new(r.right() - MARK, at, MARK, h), skin().dim);
+            let mark = Rect::new(r.right() - MARK, y - track, MARK, track);
+            scroll_mark(pen, mark, look.row_h / 2, total, rows, top);
         }
     }
+}
+
+/// Where in a longer thing this is: a bar in `track` as long as `shown` is of `total` (never
+/// under `least`), `top` of what's before the first shown.
+pub(crate) fn scroll_mark(pen: &mut Pen, track: Rect, least: i32, total: usize, shown: usize, top: usize) {
+    if total <= shown {
+        return;
+    }
+    let h = ((track.h as f32 * shown as f32 / total as f32) as i32).max(least).min(track.h);
+    let at = ((track.h - h) as f32 * top as f32 / (total - shown) as f32).round() as i32;
+    pen.fill(Rect::new(track.x, track.y + at.min(track.h - h), track.w, h), skin().dim);
 }
 
 #[cfg(test)]
