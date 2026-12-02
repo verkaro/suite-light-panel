@@ -481,8 +481,8 @@ impl Bar {
                         pen.v.len(r.h as f32 - 8.0),
                     );
                     pen.sf.fill(caret, skin().amber);
-                    x += 3.0;
-                    // The first match, or the one Tab is on, finished after the caret.
+                    // The first match, or the one Tab is on, finished after the caret: from the caret's own
+                    // place, so the next letter typed lands where its ghost was.
                     if let Some(o) = found.get(c.sel.unwrap_or(0)) {
                         let rest: String = o.name.chars().skip(c.typed.chars().count()).collect();
                         say(pen, hits, &mut x, &rest, skin().dim, "");
