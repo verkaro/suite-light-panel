@@ -109,6 +109,9 @@ struct Choosing {
     sel: Option<usize>,
     wrong: Option<String>,
     opened: Instant,
+    /// What Enter on typed words that match no option is given to the tool as: an
+    /// [`Act::Typed`] with this id (`choose_or`).
+    other: Option<String>,
 }
 
 impl Choosing {
@@ -202,7 +205,19 @@ impl Bar {
             sel: None,
             wrong: None,
             opened: Instant::now(),
+            other: None,
         }));
+    }
+
+    /// As [`choose`](Bar::choose), but Enter on words that match no option gives the tool
+    /// [`Act::Typed`] with `id` and the words, closing the bar, for a command that takes what's
+    /// typed as it is (a spreadsheet's `:B12` going to a cell). The tool says what's wrong with
+    /// them, if anything.
+    pub fn choose_or(&mut self, options: Vec<Opt>, id: &str) {
+        self.choose(options);
+        if let Some(Use::Choose(c)) = &mut self.s {
+            c.other = Some(id.to_string());
+        }
     }
 
     /// The screen's levels, from the keys drawn last: a section is a level and its keys the
@@ -257,6 +272,14 @@ impl Bar {
             }
             Some(Use::Choose(c)) => {
                 let found = c.matches();
+                if !c.typed.is_empty()
+                    && found.is_empty()
+                    && let Some(id) = c.other.clone()
+                {
+                    let act = Act::Typed { id, value: c.typed.clone() };
+                    self.s = None;
+                    return Some(act);
+                }
                 if !c.typed.is_empty() && found.is_empty() {
                     c.wrong = Some(format!("no {} here", c.typed));
                     return None;
@@ -662,6 +685,16 @@ mod tests {
         b.choose(options());
         assert_eq!(typed(&mut b, "zz{enter}"), (vec![], true));
         assert!(matches!(&b.s, Some(Use::Choose(c)) if c.wrong.as_deref() == Some("no zz here")));
+        // A bar that takes other words as they are gives them to the tool.
+        b.choose_or(options(), "words");
+        assert_eq!(
+            typed(&mut b, "zz 4{enter}"),
+            (vec![Act::Typed { id: "words".into(), value: "zz 4".into() }], true)
+        );
+        assert!(!b.is_open());
+        b.choose_or(options(), "words");
+        assert_eq!(typed(&mut b, "pla{enter}"), (does("play"), true), "a match is still a match");
+        b.choose(options());
         // Backspace clears what's typed, and on an empty bar does nothing.
         assert_eq!(typed(&mut b, "{backspace}{backspace}{backspace}{backspace}"), (vec![], true));
         assert!(matches!(&b.s, Some(Use::Choose(c)) if c.typed.is_empty() && c.wrong.is_none()));

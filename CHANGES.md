@@ -6,6 +6,11 @@ the git log.
 
 ## 2026-12-01
 
+- `lp-panel`: **`Bar::choose_or(options, id)`** (Warren, 2026-12-01, folio's `:A1`). As `choose`,
+  but Enter on typed words that match no option closes the bar and gives the tool
+  `Act::Typed { id, value }` with them, where `choose` says `no … here`. For a command that takes
+  what's typed as it is. **A tool:** nothing; `choose` is as it was.
+
 - `lp-panel`: **the bar's ghost completion starts at the caret** (Warren, 2026-12-01, found in
   folio's `:`). It began 3 logical pixels after it, so a typed letter landed that far left of the
   ghost letter it matched, which read as a space between what was typed and where it landed.
