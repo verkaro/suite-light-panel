@@ -6,6 +6,11 @@ the git log.
 
 ## 2026-12-02
 
+- `lp-paint`: **prose has quotes and rules** (grr's lessons take a little Markdown; made in grr's
+  session). `ProseBlock::quote(paragraphs)` sets them in from a bar (`dim`) on a `panel` ground;
+  `ProseBlock::rule()` is a `faint` line across the middle third. `ProseBody` has the two new
+  variants. **A tool:** nothing, unless it matches on every `ProseBody`.
+
 - `lp-paint`, new: **prose**, the first screen of it being grr's (asked in `../grr/SuiteLightPanel.md`;
   made in grr's session). `Prose::set(fonts, scale, blocks, w, look)` wraps `ProseBlock`s (a
   paragraph, a heading, an item under a hanging indent, terms with their meanings beside, code with

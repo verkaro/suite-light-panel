@@ -1,7 +1,7 @@
-//! Prose on a panel: paragraphs, headings, items under a hanging indent, terms and code, wrapped
-//! to a width in the console's fonts and scrolled by line. The words are the tool's and so is
-//! where it's scrolled to; this wraps them, measures them and draws them, with the position mark
-//! a long list has. Asked by grr, the family's first screen of prose (2026-12-02).
+//! Prose on a panel: paragraphs, headings, items under a hanging indent, terms, code, quotes and
+//! rules, wrapped to a width in the console's fonts and scrolled by line. The words are the tool's
+//! and so is where it's scrolled to; this wraps them, measures them and draws them, with the
+//! position mark a long list has. Asked by grr, the family's first screen of prose (2026-12-02).
 //!
 //! It's set once ([`Prose::set`]) for a width and a screen's scale, since the console's fonts
 //! come in a few sizes and a word's width on the logical canvas changes with the screen. What's
@@ -67,6 +67,10 @@ pub enum ProseBody {
     Terms(Vec<(Vec<ProseSpan>, Vec<ProseSpan>)>),
     /// Lines as written, every space kept. A line too long goes on under itself, marked.
     Code(String),
+    /// Paragraphs set off together: a bar at the left, a ground behind, their words indented.
+    Quote(Vec<Vec<ProseSpan>>),
+    /// A short line across the middle: a division in a page.
+    Rule,
 }
 
 /// A block, and how it sits.
@@ -106,6 +110,14 @@ impl ProseBlock {
 
     pub fn code(text: impl Into<String>) -> ProseBlock {
         ProseBlock::new(ProseBody::Code(text.into()))
+    }
+
+    pub fn quote(paragraphs: Vec<Vec<ProseSpan>>) -> ProseBlock {
+        ProseBlock::new(ProseBody::Quote(paragraphs))
+    }
+
+    pub fn rule() -> ProseBlock {
+        ProseBlock::new(ProseBody::Rule)
     }
 
     pub fn indent(mut self, by: i32) -> ProseBlock {
@@ -170,6 +182,10 @@ struct Line {
     segs: Vec<Seg>,
     /// Where a block of code's ground begins, on its lines.
     ground: Option<i32>,
+    /// Where a quote's bar stands, on its lines.
+    quote: Option<i32>,
+    /// A rule's line.
+    rule: bool,
     /// Which block it's of; a gap is of none.
     block: Option<usize>,
 }
@@ -233,7 +249,7 @@ impl Setter<'_> {
     }
 
     fn push(&mut self, h: i32, segs: Vec<Seg>, ground: Option<i32>, block: Option<usize>) {
-        self.lines.push(Line { y: self.y, h, segs, ground, block });
+        self.lines.push(Line { y: self.y, h, segs, ground, quote: None, rule: false, block });
         self.y += h;
     }
 
@@ -392,6 +408,26 @@ impl Setter<'_> {
                     }
                 }
             }
+            ProseBody::Quote(paragraphs) => {
+                let cw = self.cw(size, false);
+                // The words two characters in from the bar, one of ground left at their right.
+                let col = (x + 2 * cw).min((right - 3 * cw).max(x));
+                for (i, text) in paragraphs.iter().enumerate() {
+                    if i > 0 {
+                        let gap = self.len(look.line_h as f32 / 2.0);
+                        self.push(gap, Vec::new(), None, me);
+                        self.lines.last_mut().expect("the gap").quote = Some(x);
+                    }
+                    for segs in self.wrap(text, col, (right - cw).max(col), size, false, tone) {
+                        self.push(lh, segs, None, me);
+                        self.lines.last_mut().expect("the line").quote = Some(x);
+                    }
+                }
+            }
+            ProseBody::Rule => {
+                self.push(lh, Vec::new(), None, me);
+                self.lines.last_mut().expect("the rule").rule = true;
+            }
             ProseBody::Code(text) => {
                 let cw = self.cw(size, false).max(1);
                 let (f, _) = self.fonts.pick(size * self.scale, false);
@@ -547,6 +583,16 @@ impl Prose {
             if let Some(x) = l.ground {
                 pen.sf.fill(Rect::new(d.x + x, y, self.px(r.w - GUTTER) - x, l.h), skin().well);
             }
+            if let Some(x) = l.quote {
+                pen.sf.fill(Rect::new(d.x + x, y, self.px(r.w - GUTTER) - x, l.h), skin().panel);
+                pen.sf.fill(Rect::new(d.x + x, y, self.px(3), l.h), skin().dim);
+            }
+            if l.rule {
+                let across = self.px(r.w - GUTTER);
+                let line =
+                    Rect::new(d.x + across / 3, y + l.h / 2, across - 2 * (across / 3), self.px(1).max(1));
+                pen.sf.fill(line, skin().faint);
+            }
             for s in &l.segs {
                 let (f, k) = pen.fonts.pick(s.px * pen.v.scale, s.bold);
                 let tall = (f.height * k) as i32;
@@ -701,6 +747,34 @@ mod tests {
     }
 
     #[test]
+    fn a_quote_is_set_in_and_barred_and_a_rule_is_a_short_line() {
+        let Some(fs) = fonts() else { return };
+        let blocks =
+            [ProseBlock::quote(vec![plain("the quick brown fox jumps"), plain("again")]), ProseBlock::rule()];
+        let p = set(&fs, 16, &blocks);
+        assert_eq!(read(&p), ["the quick", "brown fox", "jumps", "", "again", "", ""]);
+        assert!(p.lines[..5].iter().all(|l| l.quote == Some(0)), "the bar runs through its paragraphs");
+        assert!(p.lines[5..].iter().all(|l| l.quote.is_none()));
+        assert_eq!(p.lines[0].segs[0].x, 2 * 8);
+        for l in &p.lines {
+            assert!(l.segs.iter().all(|s| s.x + s.w <= 15 * 8), "{l:?}");
+        }
+        assert_eq!((p.lines.iter().filter(|l| l.rule).count(), p.lines[6].rule), (1, true));
+
+        let r = Rect::new(10, 10, 16 * 8 + GUTTER, 150);
+        let mut img = Image::new(200, 180);
+        let mut sf = img.surface();
+        let mut pen = Pen { sf: &mut sf, fonts: &fs, v: View::fit(200, 180, 200, 180) };
+        p.draw(&mut pen, r, 0, None);
+        assert!(has(&img, Rect::new(10, 10, 3, 20), dark::DIM), "the bar");
+        assert!(has(&img, Rect::new(14, 10, 100, 20), dark::PANEL), "the ground");
+        // The rule, on the last line: in the middle third, and nowhere at the edges.
+        let last = 10 + (p.lines[6].y);
+        assert!(has(&img, Rect::new(60, last, 20, 20), dark::FAINT));
+        assert!(!has(&img, Rect::new(10, last, 30, 20), dark::FAINT));
+    }
+
+    #[test]
     fn it_scrolls_by_line_and_by_the_screenful_and_stops_at_the_end() {
         let Some(fs) = fonts() else { return };
         let blocks: Vec<ProseBlock> = (0..10)
@@ -775,6 +849,8 @@ mod tests {
             ProseBlock::item("12.", vec![ProseSpan::key("PgDn"), ProseSpan::code("a b c d e f g h")]),
             ProseBlock::terms(vec![(plain("headroom"), plain("what's left above"))]).indent(24),
             ProseBlock::code("0123456789".repeat(5)),
+            ProseBlock::quote(vec![plain("a quoted warning, long enough to wrap"), plain("more")]).indent(24),
+            ProseBlock::rule(),
         ];
         for scale in [0.5, 0.75, 1.0, 1.5, 2.0, 4.0] {
             for w in [20, 60, 120, 600] {
