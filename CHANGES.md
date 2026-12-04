@@ -4,6 +4,15 @@ What changed in an interface or a behaviour, newest first: a line for each, nami
 what a tool has to do about it. Read it before moving a pin. Begun 2026-11-07; for before that,
 the git log.
 
+## 2026-12-03
+
+- `lp-paint`: **a third skin, `Skin::BLUES2`** (Warren, 2026-12-03, asked in muntin's session):
+  Dexter's page's blues2, its colours alone, with dark keys. `Skin::ALL` has three, and
+  `next()` goes dark, 70s, blues2. A test holds it to Dexter's page when that's beside the suite.
+  **A tool:** nothing to compile, unless it counts `Skin::ALL`. On an older pin, a panel muntin
+  tells `blues2` doesn't know the name and draws dark. On this one, `from_frame()` takes it:
+  look at the panel's own colours in it, and run its skin tests.
+
 ## 2026-12-02
 
 - `lp-paint`: **prose has quotes and rules** (grr's lessons take a little Markdown; made in grr's

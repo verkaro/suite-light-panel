@@ -1,6 +1,8 @@
 //! The family's skins on the console (`../STYLE.md`, "Skins"; P9, 2026-11-13): dark and 70s,
 //! the two that matter most (Warren, 2026-11-08), as `as-page-kit`'s `page-kit.js` has them
-//! (`SKINS.dark`, `SKINS.seventies`), by the same names, and a test holds them to it.
+//! (`SKINS.dark`, `SKINS.seventies`), by the same names, and a test holds them to it. And
+//! blues2 (Warren, 2026-12-03), Dexter's page's, which `page-kit.js` hasn't: a test holds it
+//! to that page.
 //!
 //! The suite's parts draw in the skin this thread has ([`skin`]), dark until a panel says
 //! otherwise ([`set_skin`]). Nothing here reads the environment by itself: a panel that hasn't
@@ -140,8 +142,42 @@ impl Skin {
         }),
     };
 
-    /// The skins on the console, in the page's order.
-    pub const ALL: [&'static Skin; 2] = [&Skin::DARK, &Skin::SEVENTIES];
+    /// A console's blues, dark keys: Dexter's page's `blues2`, its colours alone. The deck it
+    /// brings there, and its `accent` and `send`, aren't a skin's here.
+    pub const BLUES2: Skin = Skin {
+        name: "blues2",
+        title: "BLUES2",
+        page: hex("#05070f"),
+        bg: hex("#0b1020"),
+        panel: hex("#161d33"),
+        column: hex("#161d33"),
+        rule: hex("#28324f"),
+        btn: hex("#232c4a"),
+        btn_hi: hex("#2e3961"),
+        btn_edge: hex("#3a466e"),
+        text: hex("#dce6fb"),
+        dim: hex("#8d9ac0"),
+        faint: hex("#515d85"),
+        green: hex("#5fd39a"),
+        amber: hex("#f0c24e"),
+        red: hex("#ee6a5a"),
+        lamp_off: hex("#2a3356"),
+        well: hex("#090d1a"),
+        readout: hex("#7cc8ff"),
+        ghost: hex("#14233f"),
+        on_red: hex("#081022"),
+        arm_text: hex("#ff9488"),
+        arm_idle: hex("#8d9ac0"),
+        tape: hex("#52b0f0"),
+        overlay: hex("#090d1a"),
+        menu: hex("#1e2742"),
+        lit: [hex("#5fd39a"), hex("#f0c24e"), hex("#ee6a5a")],
+        unlit: [hex("#152c30"), hex("#2c2a26"), hex("#2e1f2a")],
+        key: None,
+    };
+
+    /// The skins on the console, in the order a button goes round them.
+    pub const ALL: [&'static Skin; 3] = [&Skin::DARK, &Skin::SEVENTIES, &Skin::BLUES2];
 
     /// A skin by the page's name for it.
     pub fn named(name: &str) -> Option<&'static Skin> {
@@ -279,18 +315,12 @@ mod tests {
         [c[0], c[1], c[2]]
     }
 
-    /// Each skin here against page-kit.js: every solid colour of the page's, the same; the key
-    /// colours; the meters' bands. `tile` and `menuHi` aren't on the console yet.
-    #[test]
-    fn the_same_as_the_pages_skins() {
-        let js =
-            concat!(env!("CARGO_MANIFEST_DIR"), "/../../../suite-audio-libs/crates/page-kit/src/page-kit.js");
-        let Ok(js) = std::fs::read_to_string(js) else {
-            eprintln!("no suite-audio-libs beside this suite: page-kit.js not compared");
-            return;
-        };
-        for s in Skin::ALL {
-            let body = block(&js, s.name);
+    /// Each of `skins` against its block in `js`: every solid colour of the page's, the same;
+    /// the key colours; the meters' bands. `tile` and `menuHi` aren't on the console yet, and
+    /// `accent` and `send` are Dexter's deck's own.
+    fn held_to(js: &str, skins: &[&Skin]) {
+        for s in skins {
+            let body = block(js, s.name);
             // The key colours are a block of their own, named as the outer ones are.
             let (outer, key) = match body.find("key: {") {
                 Some(at) => {
@@ -299,8 +329,10 @@ mod tests {
                 }
                 None => (body.to_string(), None),
             };
-            let page: Vec<_> =
-                pairs(&outer).into_iter().filter(|(k, _)| k != "tile" && k != "menuHi").collect();
+            let page: Vec<_> = pairs(&outer)
+                .into_iter()
+                .filter(|(k, _)| !["tile", "menuHi", "accent", "send"].contains(&k.as_str()))
+                .collect();
             let ours = s.named_colours();
             for (k, v) in &page {
                 let o =
@@ -324,6 +356,31 @@ mod tests {
         }
     }
 
+    /// A file beside this suite, in the family folder, if it's there.
+    fn beside(path: &str) -> Option<String> {
+        let at = format!("{}/../../../{path}", env!("CARGO_MANIFEST_DIR"));
+        let read = std::fs::read_to_string(at).ok();
+        if read.is_none() {
+            eprintln!("no {path} beside this suite: not compared");
+        }
+        read
+    }
+
+    #[test]
+    fn the_same_as_the_pages_skins() {
+        if let Some(js) = beside("suite-audio-libs/crates/page-kit/src/page-kit.js") {
+            held_to(&js, &[&Skin::DARK, &Skin::SEVENTIES]);
+        }
+    }
+
+    /// blues2's one home is Dexter's page, until `page-kit.js` has it.
+    #[test]
+    fn blues2_as_dexters_page() {
+        if let Some(page) = beside("dexter/crates/server/page/index.html") {
+            held_to(&page, &[&Skin::BLUES2]);
+        }
+    }
+
     #[test]
     fn dark_is_darks() {
         let d = Skin::DARK.named_colours();
@@ -339,7 +396,10 @@ mod tests {
         assert_eq!(Skin::named("seventies"), Some(&Skin::SEVENTIES));
         assert_eq!(Skin::named("studio"), None);
         assert_eq!(Skin::DARK.next(), &Skin::SEVENTIES);
-        assert_eq!(Skin::SEVENTIES.next(), &Skin::DARK);
+        assert_eq!(Skin::SEVENTIES.next(), &Skin::BLUES2);
+        assert_eq!(Skin::BLUES2.next(), &Skin::DARK);
+        assert_eq!(Skin::named("blues2"), Some(&Skin::BLUES2));
+        assert_eq!(Skin::BLUES2.on_key(Skin::BLUES2.text), Skin::BLUES2.text);
         let s = &Skin::SEVENTIES;
         assert_eq!(s.on_key(s.text), hex("#231f14"));
         assert_eq!(s.on_key(s.green), hex("#3f7d1f"));
@@ -360,6 +420,7 @@ mod tests {
         assert_eq!(r(s.red, s.column), 3.4);
         assert_eq!(r(0xffffff, 0), 21.0);
         assert_eq!(d.ground(), d.panel);
+        assert_eq!(Skin::BLUES2.ground(), Skin::BLUES2.panel);
         assert_eq!(s.ground(), s.column);
         for k in Skin::ALL {
             assert!(contrast(k.amber, k.ground()) >= 4.5, "{}", k.name);
